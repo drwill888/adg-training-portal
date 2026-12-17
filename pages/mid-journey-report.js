@@ -1,6 +1,7 @@
 // pages/mid-journey-report.js
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
+import { createReport } from '../lib/create-report';
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
@@ -53,7 +54,8 @@ export default function MidJourneyReportPage() {
         return;
       }
 
-      const { report, userId } = await res.json();
+      let { report, userId } = await res.json();
+      if (!report) report = await createReport('mid-journey', userId, session.user.email);
       setState({ loading: false, report, userId });
     })();
   }, []);
@@ -67,7 +69,7 @@ export default function MidJourneyReportPage() {
     return (
       <div style={styles.page}>
         <main style={styles.main}>
-          <p style={styles.loading}>Loading your report…</p>
+          <p style={styles.loading}>Loading your report… A new report can take a few minutes to prepare.</p>
         </main>
       </div>
     );

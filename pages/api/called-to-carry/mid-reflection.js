@@ -38,7 +38,9 @@ Write the mid-point reflection now.`;
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
+        model: 'claude-sonnet-5-5',
+        thinking: { type: 'between_tools' },
+        output_config: { effort: 'low' },
         max_tokens: 150,
         system: MID_REFLECTION_SYSTEM,
         messages: [{ role: 'user', content: userContent }],
@@ -52,7 +54,7 @@ Write the mid-point reflection now.`;
       return res.status(200).json({ reflection: getFallback(firstName) });
     }
 
-    const reflection = data.content?.[0]?.text?.trim() || getFallback(firstName);
+    const reflection = data.content?.find(b => b.type === 'text')?.text?.trim() || getFallback(firstName);
     return res.status(200).json({ reflection });
   } catch (err) {
     console.error('[mid-reflection] Server error:', err);

@@ -1,6 +1,7 @@
 // pages/final-blueprint.js
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
+import { createReport } from '../lib/create-report';
 import { supabase } from '../lib/supabase';
 
 const OFFICE_DISPLAY = {
@@ -45,7 +46,8 @@ export default function FinalBlueprintPage() {
           return;
         }
         const { report } = await res.json();
-        setState({ loading: false, report: report || null, userId });
+        const ready = report || await createReport('final-blueprint', userId, session.user.email);
+        setState({ loading: false, report: ready, userId });
       } catch (e) {
         setState({ loading: false, report: null, userId: null });
       }
@@ -61,7 +63,7 @@ export default function FinalBlueprintPage() {
     return (
       <div style={styles.page}>
         <main style={styles.main}>
-          <p style={styles.loading}>Loading your Final Blueprint…</p>
+          <p style={styles.loading}>Loading your Final Blueprint… A new report can take a few minutes to prepare.</p>
         </main>
       </div>
     );
@@ -87,7 +89,7 @@ export default function FinalBlueprintPage() {
     );
   }
 
-  const officeName = OFFICE_DISPLAY[state.report.archetype_office] || state.report.archetype_office;
+  const officeName = OFFICE_DISPLAY[state.report.archetype_office] || state.report.archetype_office || '';
   const overlayName = OVERLAY_DISPLAY[state.report.archetype_overlay] || state.report.archetype_overlay;
   const archetypeDisplay = officeName && overlayName ? `The ${officeName} ${overlayName}` : '5C Leadership Blueprint';
 

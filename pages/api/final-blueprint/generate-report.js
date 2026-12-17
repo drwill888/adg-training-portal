@@ -14,9 +14,11 @@ const anthropic = new Anthropic({
 });
 
 const MODEL_CONFIG = {
-  full: { model: 'claude-opus-4-7', max_tokens: 4000 },
-  light: { model: 'claude-sonnet-4-5', max_tokens: 1500 },
+  full: { model: 'claude-opus-5-5', max_tokens: 12000 },
+  light: { model: 'claude-opus-5-5', max_tokens: 12000 },
 };
+
+export const config = { maxDuration: 300 };
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
@@ -51,6 +53,7 @@ export default async function handler(req, res) {
     const completion = await anthropic.messages.create({
       model: modelConfig.model,
       max_tokens: modelConfig.max_tokens,
+      output_config: { effort: 'medium' },
       messages: [{ role: 'user', content: prompt }],
     });
 
@@ -62,7 +65,7 @@ export default async function handler(req, res) {
     const inputTokens = completion.usage?.input_tokens || 0;
     const outputTokens = completion.usage?.output_tokens || 0;
     const isOpus = modelConfig.model.includes('opus');
-    const costUsd = (inputTokens * (isOpus ? 15 : 3) / 1_000_000) + (outputTokens * (isOpus ? 75 : 15) / 1_000_000);
+    const costUsd = (inputTokens * (isOpus ? 4 : 2) / 1_000_000) + (outputTokens * (isOpus ? 20 : 10) / 1_000_000);
 
     const { data: saved, error: dbError } = await supabase
       .from('final_blueprint_reports')

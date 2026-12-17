@@ -320,8 +320,10 @@ export default function ModuleTemplate({ config }) {
   var pcS   = useState("");      var preDiagComment = pcS[0];   var setPreDiagComment = pcS[1];
 
   var reflectionsRef = useRef({});
+  var furthestRef = useRef(0); // furthest step reached; going back must not undo completion
   var topRef  = useRef(null);
   var cur     = STEPS[step];
+  if (step > furthestRef.current) furthestRef.current = step;
   var scrollTop = function() { if (topRef.current) topRef.current.scrollIntoView({ behavior: "smooth" }); };
   var lsKey   = "adg_ref_" + moduleNum;
 
@@ -337,7 +339,7 @@ export default function ModuleTemplate({ config }) {
           var sr = await supabase.auth.getSession();
           var ss = sr.data.session;
           if (!ss || !ss.user) { done(null); return; }
-          var result = await supabase.from("user_progress").upsert({ user_id: ss.user.id, module_id: moduleNum, current_step: step, pre_scores: preScores, post_scores: postScores, commitments: commitments, ai_summary: aiSummary, reflections: reflectionsRef.current, updated_at: new Date().toISOString() }, { onConflict: "user_id,module_id" });
+          var result = await supabase.from("user_progress").upsert({ user_id: ss.user.id, module_id: moduleNum, current_step: Math.max(furthestRef.current, step), pre_scores: preScores, post_scores: postScores, commitments: commitments, ai_summary: aiSummary, reflections: reflectionsRef.current, updated_at: new Date().toISOString() }, { onConflict: "user_id,module_id" });
           if (result.error) throw result.error;
           done(null);
         } catch (e) { console.error("Failed to auto-save reflection:", e); done(e); }
@@ -347,6 +349,7 @@ export default function ModuleTemplate({ config }) {
   };
 
   useEffect(function() {
+    furthestRef.current = 0;
     async function load() {
       var loadedFromDB = false;
       try {
@@ -358,6 +361,7 @@ export default function ModuleTemplate({ config }) {
           if (r.data) {
             loadedFromDB = true;
             var savedStep = r.data.current_step || 0;
+            furthestRef.current = savedStep;
             if (r.data.current_step) setStep(r.data.current_step);
             if (r.data.pre_scores && Object.keys(r.data.pre_scores).length > 0) setPreScores(r.data.pre_scores);
             if (r.data.post_scores && Object.keys(r.data.post_scores).length > 0) setPostScores(r.data.post_scores);
@@ -390,7 +394,7 @@ export default function ModuleTemplate({ config }) {
         try {
           var sr = await supabase.auth.getSession(); var ss = sr.data.session;
           if (!ss || !ss.user) return;
-          await supabase.from("user_progress").upsert({ user_id: ss.user.id, module_id: moduleNum, current_step: step, pre_scores: preScores, post_scores: postScores, commitments: commitments, ai_summary: aiSummary, reflections: reflections, updated_at: new Date().toISOString() }, { onConflict: "user_id,module_id" });
+          await supabase.from("user_progress").upsert({ user_id: ss.user.id, module_id: moduleNum, current_step: Math.max(furthestRef.current, step), pre_scores: preScores, post_scores: postScores, commitments: commitments, ai_summary: aiSummary, reflections: reflections, updated_at: new Date().toISOString() }, { onConflict: "user_id,module_id" });
         } catch (e) { console.error("Failed to save progress:", e); setSaveError("Progress didn't save. Check your connection and try again."); setTimeout(function() { setSaveError(null); }, 5000); }
       }
       save();
@@ -1078,13 +1082,13 @@ export default function ModuleTemplate({ config }) {
           {step === STEPS.length - 1 ? (
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <Button variant="outline" onClick={async function() {
-                try { var sr = await supabase.auth.getSession(); var ss = sr.data.session; if (ss && ss.user) { await supabase.from("user_progress").upsert({ user_id: ss.user.id, module_id: moduleNum, current_step: step, pre_scores: preScores, post_scores: postScores, commitments: commitments, ai_summary: aiSummary, reflections: reflectionsRef.current, updated_at: new Date().toISOString() }, { onConflict: "user_id,module_id" }); } } catch(e) { console.error("Save before navigate failed:", e); }
+                try { var sr = await supabase.auth.getSession(); var ss = sr.data.session; if (ss && ss.user) { await supabase.from("user_progress").upsert({ user_id: ss.user.id, module_id: moduleNum, current_step: Math.max(furthestRef.current, step), pre_scores: preScores, post_scores: postScores, commitments: commitments, ai_summary: aiSummary, reflections: reflectionsRef.current, updated_at: new Date().toISOString() }, { onConflict: "user_id,module_id" }); } } catch(e) { console.error("Save before navigate failed:", e); }
                 window.location.href = "/dashboard";
               }}>Dashboard</Button>
               {moduleNum < 6 && (
                 <Button onClick={async function() {
                   var nextUrl = ["/modules/introduction","/modules/calling","/modules/connection","/modules/competency","/modules/capacity","/modules/convergence","/modules/commissioning"][moduleNum + 1];
-                  try { var sr = await supabase.auth.getSession(); var ss = sr.data.session; if (ss && ss.user) { await supabase.from("user_progress").upsert({ user_id: ss.user.id, module_id: moduleNum, current_step: step, pre_scores: preScores, post_scores: postScores, commitments: commitments, ai_summary: aiSummary, reflections: reflectionsRef.current, updated_at: new Date().toISOString() }, { onConflict: "user_id,module_id" }); } } catch(e) { console.error("Save before navigate failed:", e); }
+                  try { var sr = await supabase.auth.getSession(); var ss = sr.data.session; if (ss && ss.user) { await supabase.from("user_progress").upsert({ user_id: ss.user.id, module_id: moduleNum, current_step: Math.max(furthestRef.current, step), pre_scores: preScores, post_scores: postScores, commitments: commitments, ai_summary: aiSummary, reflections: reflectionsRef.current, updated_at: new Date().toISOString() }, { onConflict: "user_id,module_id" }); } } catch(e) { console.error("Save before navigate failed:", e); }
                   window.location.href = nextUrl;
                 }}>Next Module</Button>
               )}

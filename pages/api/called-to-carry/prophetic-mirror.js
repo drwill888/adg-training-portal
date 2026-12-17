@@ -74,7 +74,9 @@ Write the prophetic mirror now.`;
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
+        model: 'claude-sonnet-5-5',
+        thinking: { type: 'between_tools' },
+        output_config: { effort: 'low' },
         max_tokens: 400,
         system: PROPHETIC_MIRROR_SYSTEM,
         messages: [{ role: 'user', content: userContent }],
@@ -88,7 +90,7 @@ Write the prophetic mirror now.`;
       return res.status(200).json({ mirror: getFallbackMirror(archetype, firstName) });
     }
 
-    const mirror = data.content?.[0]?.text?.trim() || getFallbackMirror(archetype, firstName);
+    const mirror = data.content?.find(b => b.type === 'text')?.text?.trim() || getFallbackMirror(archetype, firstName);
     return res.status(200).json({ mirror });
   } catch (err) {
     console.error('[prophetic-mirror] Server error:', err);

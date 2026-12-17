@@ -9,6 +9,8 @@ const supabase = createClient(
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+export const config = { maxDuration: 300 };
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
 
@@ -25,8 +27,6 @@ export default async function handler(req, res) {
 
   if (existing) return res.status(200).json({ skipped: true, reason: 'report_exists' });
 
-  // Respond immediately — generate in background
-  res.status(200).json({ triggered: true });
 
   try {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://5cblueprint.awakeningdestiny.global';
@@ -36,10 +36,10 @@ export default async function handler(req, res) {
       body: JSON.stringify({ userId, email }),
     });
 
-    if (!genRes.ok) { console.error('Final blueprint generation failed:', await genRes.text()); return; }
+    if (!genRes.ok) { console.error('Final blueprint generation failed:', await genRes.text()); return res.status(502).json({ triggered: false }); }
 
     const { report } = await genRes.json();
-    if (!report) return;
+    if (!report) return res.status(502).json({ triggered: false });
 
     const firstName = report.input_payload?.firstName || null;
     const greeting = firstName ? `${firstName},` : 'Leader,';
@@ -72,7 +72,9 @@ export default async function handler(req, res) {
     });
 
     console.log(`Final Blueprint generated and email sent for ${email}`);
+    return res.status(200).json({ triggered: true });
   } catch (err) {
     console.error('Final blueprint trigger error:', err);
+    return res.status(500).json({ triggered: false });
   }
 }

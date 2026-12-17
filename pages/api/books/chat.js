@@ -17,7 +17,7 @@ const supabase = createClient(
 );
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-const CLAUDE_MODEL      = process.env.BOOK_CLAUDE_MODEL || 'claude-sonnet-4-5';
+const CLAUDE_MODEL      = process.env.BOOK_CLAUDE_MODEL || 'claude-sonnet-5-5';
 const CLAUDE_MAX_TOKENS = parseInt(process.env.BOOK_CLAUDE_MAX_TOKENS || '1024', 10);
 
 const ALLOWED_ORIGINS = [
@@ -161,6 +161,8 @@ ${planBlock}
 
     // 7) Call Claude — system prompt is a top-level param, not a message role
     const claudeResponse = await anthropic.messages.create({
+      thinking: { type: 'between_tools' },
+      output_config: { effort: 'medium' },
       model:      CLAUDE_MODEL,
       max_tokens: CLAUDE_MAX_TOKENS,
       system:     systemPrompt,
@@ -170,7 +172,7 @@ ${planBlock}
       ],
     });
 
-    const answer = claudeResponse.content?.[0]?.text || '';
+    const answer = claudeResponse.content?.find(b => b.type === 'text')?.text || '';
 
     // 8) Persist + increment in parallel
     await Promise.all([

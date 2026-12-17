@@ -16,17 +16,19 @@ const anthropic = new Anthropic({
   apiKey: process.env.CLAUDE_API_KEY || process.env.ANTHROPIC_API_KEY,
 });
 
-// Model configs — Opus for full (Blueprint + Cohort), Sonnet for light (Self-Paced)
+// Opus 5.5 for every tier. Its thinking counts toward max_tokens, hence the headroom.
 const MODEL_CONFIG = {
   full: {
-    model: 'claude-opus-4-7',
-    max_tokens: 3000,
+    model: 'claude-opus-5-5',
+    max_tokens: 12000,
   },
   light: {
-    model: 'claude-sonnet-4-5',
-    max_tokens: 1200,
+    model: 'claude-opus-5-5',
+    max_tokens: 12000,
   },
 };
+
+export const config = { maxDuration: 300 };
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -86,6 +88,7 @@ export default async function handler(req, res) {
     const completion = await anthropic.messages.create({
       model: modelConfig.model,
       max_tokens: modelConfig.max_tokens,
+      output_config: { effort: 'medium' },
       messages: [{ role: 'user', content: prompt }],
     });
 
@@ -102,10 +105,10 @@ export default async function handler(req, res) {
     // Compute rough cost estimate for logging (pricing is approximate)
     const inputTokens = completion.usage?.input_tokens || 0;
     const outputTokens = completion.usage?.output_tokens || 0;
-    // Full uses Opus 4.7, Light uses Sonnet 4.5
+    // Opus 5.5 rates
     const isOpus = modelConfig.model.includes('opus');
-    const inputRate = isOpus ? 15 : 3;     // $/M input tokens
-    const outputRate = isOpus ? 75 : 15;   // $/M output tokens
+    const inputRate = isOpus ? 4 : 2;     // $/M input tokens
+    const outputRate = isOpus ? 20 : 10;   // $/M output tokens
     const costUsd = (inputTokens * inputRate / 1_000_000) + (outputTokens * outputRate / 1_000_000);
 
     // Save to DB — upsert on user_id

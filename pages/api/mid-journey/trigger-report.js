@@ -13,6 +13,8 @@ const supabase = createClient(
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+export const config = { maxDuration: 300 };
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
 
@@ -34,10 +36,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ skipped: true, reason: 'report_exists' });
   }
 
-  // Trigger generation — non-blocking response to client
-  res.status(200).json({ triggered: true });
 
-  // Generate report (runs after response sent)
   try {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://5cblueprint.awakeningdestiny.global';
     const genRes = await fetch(`${baseUrl}/api/mid-journey/generate-report`, {
@@ -48,11 +47,11 @@ export default async function handler(req, res) {
 
     if (!genRes.ok) {
       console.error('Report generation failed:', await genRes.text());
-      return;
+      return res.status(502).json({ triggered: false });
     }
 
     const { report } = await genRes.json();
-    if (!report) return;
+    if (!report) return res.status(502).json({ triggered: false });
 
     // Get first name for the email
     const firstName = report.input_payload?.firstName || null;
@@ -87,7 +86,9 @@ export default async function handler(req, res) {
     });
 
     console.log(`Mid-Journey report generated and email sent for ${email}`);
+    return res.status(200).json({ triggered: true });
   } catch (err) {
     console.error('Trigger report error:', err);
+    return res.status(500).json({ triggered: false });
   }
 }

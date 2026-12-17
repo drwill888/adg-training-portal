@@ -135,13 +135,15 @@ export default async function handler(req, res) {
     const formatted = formatDataForClaude(data);
 
     const response = await anthropic.messages.create({
-      model:      process.env.BOOK_CLAUDE_MODEL || 'claude-sonnet-4-5',
+      thinking: { type: 'between_tools' },
+      output_config: { effort: 'medium' },
+      model:      process.env.BOOK_CLAUDE_MODEL || 'claude-sonnet-5-5',
       max_tokens: 2048,
       system:     SYSTEM,
       messages:   [{ role: 'user', content: `Please write the child profile summary based on this diagnostic data:\n\n${formatted}` }],
     });
 
-    const summary = response.content?.[0]?.text || '';
+    const summary = response.content?.find(b => b.type === 'text')?.text || '';
 
     // Save summary back to Supabase
     await supabase
