@@ -508,6 +508,9 @@ export default function ModuleTemplate({ config }) {
   };
 
   var handleCertificate = async function() {
+    // Open the window now, inside the click, so the browser does not block it.
+    var certWin = window.open("", "_blank");
+    if (certWin) { certWin.document.write("<p style='font-family:sans-serif;padding:40px'>Preparing your certificate…</p>"); }
     var sessionRes = await supabase.auth.getSession();
     var session = sessionRes.data.session;
     var email = session && session.user ? session.user.email : "";
@@ -519,7 +522,7 @@ export default function ModuleTemplate({ config }) {
       else { var profileRes = await supabase.from("user_profiles").select("full_name").eq("id", user.id).single(); if (profileRes.data?.full_name) certName = profileRes.data.full_name; }
     } catch (e) {}
     if (!certName && email) certName = email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, function(c) { return c.toUpperCase(); });
-    await downloadCertificate(certName || "Leader");
+    await downloadCertificate(certName || "Leader", undefined, certWin);
   };
 
   // ─── Helper: accordion card style ────────────────────────────────────────
