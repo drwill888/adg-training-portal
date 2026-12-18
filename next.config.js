@@ -4,6 +4,17 @@ const { withSentryConfig } = require('@sentry/nextjs')
 const nextConfig = {
   reactStrictMode: true,
 
+  // @react-pdf/renderer loads pdfkit's standard-font modules (Helvetica.cjs,
+  // TimesRoman.cjs, ...) with a dynamic require that Next's file tracing
+  // cannot see, so they were missing from the Vercel function and every PDF
+  // download failed with MODULE_NOT_FOUND. Force them into both PDF routes.
+  experimental: {
+    outputFileTracingIncludes: {
+      '/api/mid-journey/download-pdf': ['./node_modules/pdfkit/js/**/*'],
+      '/api/final-blueprint/download-pdf': ['./node_modules/pdfkit/js/**/*'],
+    },
+  },
+
   // Subdomain routing for Called to Carry.
   // calledtocarry.awakeningdestiny.global/<path> → pages/called-to-carry/<path>
   // Two rules handle nested + top-level paths. Exclusions keep /api, /_next,
