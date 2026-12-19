@@ -31,6 +31,7 @@ function shouldShowCoach(pathname) {
 }
 
 const publicPages = [
+  '/discover, 
   '/login', '/auth/callback', '/auth/reset-password', '/', '/assessment', '/coach-embed',
   '/called-to-carry',
   '/called-to-carry/assessment',
